@@ -2,7 +2,13 @@
 
 ### Logging In
 
-First, login to the ldas-grid head node
+First, ensure that your local ssh key has been added to your ssh agent
+
+```console
+ssh-add <path/to/sshkey>
+```
+
+Next, login to a node on CIT with ssh agent forwarding enabled
 
 ```console
 ssh -A marie.curie@ldas-grid.ligo.caltech.edu
@@ -65,4 +71,63 @@ You should notice 4 files in the directory:
 - `run.sh`: Bash script for launching the run 
 - `crontab`: Cron file for automatically refreshing credentials, and relaunching pipeline when system reboots
 
+## Verifying Pipeline Activity
+
+### a. Check for Active `tmux` Session
+
+To view active tmux sessions
+```console
+(base) [aframe@aframe ~]$ tmux ls
+llpic-test: 1 windows (created Tue Jul  8 07:49:32 2025) [272x86]
+```
+
+To attach to a session
+```console
+tmux attach -t llpic-test
+```
+
+Once connected, it should be clear whether the process is running as output logs are continuously being written to STDOUT
+```console
+2025-07-09 17:57:07,221 (17:57:07,221) - root - DEBUG - Read successful
+2025-07-09 17:57:07,227 (17:57:07,228) - root - DEBUG - Updating input buffer
+2025-07-09 17:57:07,228 (17:57:07,228) - root - DEBUG - Updating snapshotter
+2025-07-09 17:57:07,228 (17:57:07,228) - root - DEBUG - Whitening data
+2025-07-09 17:57:07,230 (17:57:07,230) - root - DEBUG - Performing inference
+2025-07-09 17:57:07,234 (17:57:07,234) - root - DEBUG - Updating output buffer
+2025-07-09 17:57:07,310 (17:57:07,310) - root - DEBUG - Searching for event...
+2025-07-09 17:57:07,310 (17:57:07,311) - root - DEBUG - Reading frames from timestamp 1436119045
+```
+
+### b. Check Running Processes
+
+If there are no active `tmux` sessions, check whether there are the expected number of `online` processes
+```console
+(base) [aframe@aframe ~]$ pgrep online | wc -l
+6
+```
+
+If the process count is 0, the search is not running, and again be restarted; see the section below on how to do so. If the process count is more than 0 but less than 6, it likely means that something is going wrong and the processes should be killed and the pipeline restarted.
+
+## Log Files
+
+There are multiple log files that capture the output of different parts of the search. In the top level of the run directory, there are `monitoring.log` and `summary_pages.log` files. Additionally, in `outputs/logs`, there are directories that correspond to each instance of the search being started. These directories contain daily log files, with the active file always being `online.log`.
+```console
+(base) [aframe@aframe logs]$ pwd
+/home/aframe/dev/o4_llpic_playground/output/logs
+(base) [aframe@aframe logs]$ ls
+2025-07-08T15:03:21  2025-07-08T15:09:16  2025-07-08T21:08:18
+(base) [aframe@aframe logs]$ cd 2025-07-08T21:08:18
+(base) [aframe@aframe 2025-07-08T21:08:18]$ ls
+online.log  online.log.2025-07-08
+(base) [aframe@aframe 2025-07-08T21:08:18]$
+```
+
+### Log file descriptions
+
+| Log file name            | Description                                  | When to examine                                             |
+|--------------------------|----------------------------------------------|-------------------------------------------------------------|
+| `monitoring.log`         | Tracks pipeline restarts and start-up errors | Search failing to start                                     |
+| `summary_pages.log`      | Logging from the summary html pages process  | Summary pages failing                                       |
+| `online.log`             | Main search logging statements               | Search crash, investigation of search behavior for an event |
+| `online.log.<date>`      | Historical contents from `online.log`        | Investigation of search behavior for an event               |
 
