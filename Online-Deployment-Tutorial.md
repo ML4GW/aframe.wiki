@@ -52,6 +52,17 @@ optional arguments:
   --weights-dir WEIGHTS_DIR
                         (type: <class 'Path'>, default: null)
 (base) [aframe@aframe aframe]$ uv run aframe-init online -d /home/aframe/dev/online-tutorial
+(base) [aframe@aframe aframe]$ cd /home/aframe/dev/online-tutorial
+(base) [aframe@aframe online-tutorial]]$ ls
+config.yaml  crontab  prior.yaml  run.sh
 ```
 
-### Components of an Online Run
+This will create a new directory for you run at the specified path. 
+You should notice 4 files in the directory:
+
+- `config.yaml`: Main configuration file for the run 
+- `prior.yaml`: Prior for filtering parameters produced by AMPLFI (this is referenced within `config.yaml`)
+- `run.sh`: Bash script for launching the run 
+- `crontab`: Cron file for automatically refreshing credentials, and relaunching pipeline when system reboots
+
+
