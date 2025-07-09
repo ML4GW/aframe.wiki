@@ -131,3 +131,17 @@ online.log  online.log.2025-07-08
 | `online.log`             | Main search logging statements               | Search crash, investigation of search behavior for an event |
 | `online.log.<date>`      | Historical contents from `online.log`        | Investigation of search behavior for an event               |
 
+
+## Summary pages
+
+Summary pages for individual events and the search as a whole are created automatically during the run, and are written to the directory specified by the `MONITOR_OUTDIR` environment variable in the `run.sh` file
+```
+export MONITOR_OUTDIR=/home/aframe/public_html/o4_llpic_playground/
+```
+
+Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe/](https://ldas-jobs.ligo.caltech.edu/~aframe/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode.
+<img width="1303" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
+
+Summary pages for individual events can be found in the `events` directory.
+
+
