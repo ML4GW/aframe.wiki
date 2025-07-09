@@ -25,16 +25,16 @@ aframe  cilogon_cert  dev  images  miniconda3  production  public_html  robot  s
 (base) [aframe@aframe ~]$ 
 ```
 
-Summary of the directories:
-- `~/software`
-- `~/software`
-- `~/software`
-- `~/software`
+Here's a highlevel summary of the directory contents:
 
-
-
+- `~/robot`: Aframes kerberos keytab is located for passwordless refreshing of scitokens 
+- `~/images`: Apptainer images for aframe and amplfi
+- `~/dev`: Development analyses (i.e. not being used to upload triggers to `gracedb.ligo.org`)
+- `~/production`: Production analyses 
+- `~/software`: Github repositories for aframe and amplfi 
 
 ## Initializing an Online Run
+
 ```
 uv run aframe-init 
 ```
