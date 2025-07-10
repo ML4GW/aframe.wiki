@@ -2,19 +2,19 @@
 
 ### Logging In
 
-First, ensure that your local ssh key has been added to your ssh agent
+First, ensure that your local ssh key has been added to your ssh agent:
 
 ```console
 ssh-add <path/to/sshkey>
 ```
 
-Next, login to a node on CIT with ssh agent forwarding enabled
+Next, login to a node on CIT with ssh agent forwarding enabled:
 
 ```console
 ssh -A marie.curie@ldas-grid.ligo.caltech.edu
 ```
 
-Once logged in, ssh to the aframe node with as the aframe user
+Once logged in, ssh to the aframe node with as the aframe user:
  
 ```console
 ssh aframe@aframe.ldas.cit
@@ -73,20 +73,35 @@ You should notice 4 files in the directory:
 
 ## Verifying Pipeline Activity
 
-### a. Check for Active `tmux` Session
+### a. Viewing the run summary page
 
-To view active tmux sessions
+Summary pages for individual events and the search as a whole are created automatically during the run, and are written to the directory specified by the `MONITOR_OUTDIR` environment variable in the `run.sh` file, e.g.:
+```
+export MONITOR_OUTDIR=/home/aframe/public_html/o4_llpic_playground/
+```
+
+Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe/](https://ldas-jobs.ligo.caltech.edu/~aframe/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode. Also note that the UTC time of the last update is listed at the top of the page. If the page hasn't been refreshed in a while, the status information may be out of date.
+
+<img width="1303" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
+
+Summary pages for individual events can be found in the `events` directory and will be discussed below.
+
+### b. Check for Active `tmux` Session
+
+If the summary hasn't been updated, it could be that the search has crashed, but it's possible that only the monitoring process failed. You can connect to the `aframe` and look to see whether the search is still running in the `tmux` session in which it was started. 
+
+To view active tmux sessions:
 ```console
 (base) [aframe@aframe ~]$ tmux ls
 llpic-test: 1 windows (created Tue Jul  8 07:49:32 2025) [272x86]
 ```
 
-To attach to a session
+To attach to a session:
 ```console
 tmux attach -t llpic-test
 ```
 
-Once connected, it should be clear whether the process is running as output logs are continuously being written to STDOUT
+Once connected, it should be clear whether the process is running as output logs are continuously being written to STDOUT:
 ```console
 2025-07-09 17:57:07,221 (17:57:07,221) - root - DEBUG - Read successful
 2025-07-09 17:57:07,227 (17:57:07,228) - root - DEBUG - Updating input buffer
@@ -98,7 +113,7 @@ Once connected, it should be clear whether the process is running as output logs
 2025-07-09 17:57:07,310 (17:57:07,311) - root - DEBUG - Reading frames from timestamp 1436119045
 ```
 
-### b. Check Running Processes
+### c. Check Running Processes
 
 If there are no active `tmux` sessions, check whether there are the expected number of `online` processes
 ```console
@@ -134,14 +149,21 @@ online.log  online.log.2025-07-08
 
 ## Summary pages
 
-Summary pages for individual events and the search as a whole are created automatically during the run, and are written to the directory specified by the `MONITOR_OUTDIR` environment variable in the `run.sh` file
+The output directory of the monitoring process is structured as follows:
 ```
-export MONITOR_OUTDIR=/home/aframe/public_html/o4_llpic_playground/
+outdir/
+├── event_data.hdf5
+├── summary.html
+├── monitor.log
+├── plots/
+│   ├── aframe_latency.png
+│   └── ...
+└── events/
+    ├── event_1436032137/
+    │   ├── event.html
+    │   └── plots/
+    │       ├── H1_qtransform.png
+    │       └── ...
+    ├── event_1436033156/
+    └── ...
 ```
-
-Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe/](https://ldas-jobs.ligo.caltech.edu/~aframe/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode.
-<img width="1303" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
-
-Summary pages for individual events can be found in the `events` directory.
-
-
