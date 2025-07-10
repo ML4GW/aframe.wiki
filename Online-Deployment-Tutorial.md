@@ -82,7 +82,7 @@ export MONITOR_OUTDIR=/home/aframe/public_html/o4_llpic_playground/
 
 Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe/](https://ldas-jobs.ligo.caltech.edu/~aframe/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode. Also note that the UTC time of the last update is listed at the top of the page. If the page hasn't been refreshed in a while, the status information may be out of date.
 
-<img width="1303" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
+<img width="651" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
 
 Summary pages for individual events can be found in the `events` directory and will be discussed below.
 
@@ -172,5 +172,5 @@ At the top level, there is a `summary.html` page that contains information about
 
 Inside the `events` directory is a directory for each detected event. Each event has an `event.html` page which shows Q-plots for each active detector, Aframe's detection statistic timeseries, AMPLFI's skymaps and corner plot, and the ASD from each active detector. At the top of each event page is a link to the event in GraceDB. All of the individual plots are again located in the `plots` directory for the event, and these can be a good place to start to get an overview of how the algorithms performed.
 
-<img width="1324" height="642" alt="image" src="https://github.com/user-attachments/assets/9422c10e-a6ee-4fb9-b11e-15609ff529fb" />
+<img width="662" height="321" alt="image" src="https://github.com/user-attachments/assets/9422c10e-a6ee-4fb9-b11e-15609ff529fb" />
 
