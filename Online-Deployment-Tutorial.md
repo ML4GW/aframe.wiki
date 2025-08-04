@@ -39,6 +39,8 @@ Here's a highlevel summary of the directory contents:
 - `~/production`: Production analyses 
 - `~/software`: Github repositories for aframe and amplfi 
 
+Additionally, the scitoken used for authentication during the search is stored at `/local/aframe/scitoken`. The scitoken is automatically refreshed by the online pipeline, but its current status can be examined with `httokendecode -H /local/aframe/scitoken`.
+
 ## Initializing an Online Run
 The easiest way to initialize a new online run is with the `aframe-init` command line tool 
 that is installed in the base aframe environment:
@@ -93,6 +95,15 @@ In addition to the model and data paths described above, there are a few more en
 - `AFRAME_CONTAINER_ROOT`: Path to directory with the container for the online search. Currently, the containers are stored in `/home/aframe/images/aframe`.
 - `CUDA_VISIBLE_DEVICES`: There are two GPUs available on the `aframe` node. GPU 0 is reserved for Aframe, but GPU 1 is part of the condor pool and may be used by other jobs. Any LLPIC runs (and in the future, production runs) should have this variable set to `0`. Other search instances should set this to `1`
 
+### Updating the `config.yaml` file
+
+The `config.yaml` file contains the model configuration parameters for the online search and should be updated to reflect how the models were trained/tested. In particular, loading the AMPLFI models requires specifying the exact architecture, and this may change from model to model. Most other parameters can remain unchanged, but here are some important ones to verify before running:
+
+- `channels`: The Hanford, Livingston, and Virgo data channel to read from each frame file. This will change depending on whether we're analyzing MDC, LLPIC, or live data.
+- `ifo_suffix`: This value controls which data directory within `/dev/shm/kakfa` to read from, and changes depending on whether we're analyzing MDC, LLPIC, or live data.
+- `far_threshold`: The false alarm rate, in units of inverse days, below which we'll upload an event. This controls how frequently we upload events to GraceDB on average, and should typically be set to 12, but for testing purposes it can be useful to set a higher rate.
+- `emails`: A list of emails to send notifications to. Recipients will be alerted when the process starts, when an event is detected below `email_far_threshold`, and when an error occurs and the pipeline crashes.
+- `server`: The GraceDB server to which to upload events. Currently, this should be either `playground`, `test`, `test01`, or `local`, with `playground` being reserved for LLPIC uploads. Setting to `local` will just write out data products locally and is useful for testing.
 
 ## Verifying Pipeline Activity
 
