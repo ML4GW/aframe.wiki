@@ -208,3 +208,10 @@ Inside the `events` directory is a directory for each detected event. Each event
 
 <img width="662" height="321" alt="image" src="https://github.com/user-attachments/assets/9422c10e-a6ee-4fb9-b11e-15609ff529fb" />
 
+## Re-examining events offline
+
+If Aframe is offline when an event occurs, or if there's a reason to re-analyze an event with a different configuration, `buoy` can be used to do so. In `/home/aframe/buoy` is a set of config files and models that match the current online run. To run `buoy` over a particular event, specify the event identifier (either the S-event, G-event, or GW-label) in the `events` parameter in the `buoy.yaml` file. Multiple events can be given as strings in a list.
+
+The default config has `to_html` set to `True` and the `outdir` located in the `/home/aframe/public_html/buoy_results` directory, so the summary page for an analyzed event can be found here: https://ldas-jobs.ligo.caltech.edu/~aframe/buoy_results/.
+
+
