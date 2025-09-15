@@ -214,4 +214,7 @@ If Aframe is offline when an event occurs, or if there's a reason to re-analyze 
 
 The default config has `to_html` set to `True` and the `outdir` located in the `/home/aframe/public_html/buoy_results` directory, so the summary page for an analyzed event can be found here: https://ldas-jobs.ligo.caltech.edu/~aframe/buoy_results/.
 
-
+Once the config files are set up as desired, run the following:
+```bash
+apptainer exec --nv /home/aframe/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
+```
