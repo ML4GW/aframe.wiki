@@ -17,18 +17,18 @@ ssh -A marie.curie@ldas-grid.ligo.caltech.edu
 Once logged in, ssh to the aframe node with as the aframe user:
  
 ```console
-ssh aframe@aframe.ldas.cit
+ssh aframe.online@aframe.ldas.cit
 ```
 
 ### Directory Structure
 
 Once logged in, you can `ls` to see the directory structure:
 ```console
-(base) [aframe@aframe ~]$ pwd
-/home/aframe
-(base) [aframe@aframe ~]$ ls
+(base) [aframe.online@aframe ~]$ pwd
+/home/aframe.online
+(base) [aframe.online@aframe ~]$ ls
 aframe  cilogon_cert  dev  images  miniconda3  production  public_html  robot  software
-(base) [aframe@aframe ~]$ 
+(base) [aframe.online@aframe ~]$ 
 ```
 
 Here's a highlevel summary of the directory contents:
@@ -47,10 +47,10 @@ that is installed in the base aframe environment:
 
 
 ```console
-(base) [aframe@aframe ~]$ pwd
-/home/aframe
-(base) [aframe@aframe ~]$ cd software/aframe/
-(base) [aframe@aframe aframe]$ uv run aframe-init online --help
+(base) [aframe.online@aframe ~]$ pwd
+/home/aframe.online
+(base) [aframe.online@aframe ~]$ cd software/aframe/
+(base) [aframe.online@aframe aframe]$ uv run aframe-init online --help
 usage: aframe-init [options] online [-h] [-d DIRECTORY] [--weights-dir WEIGHTS_DIR]
 
 optional arguments:
@@ -59,9 +59,9 @@ optional arguments:
                         (required, type: <class 'Path'>)
   --weights-dir WEIGHTS_DIR
                         (type: <class 'Path'>, default: null)
-(base) [aframe@aframe aframe]$ uv run aframe-init online -d /home/aframe/dev/online-tutorial
-(base) [aframe@aframe aframe]$ cd /home/aframe/dev/online-tutorial
-(base) [aframe@aframe online-tutorial]]$ ls
+(base) [aframe.online@aframe aframe]$ uv run aframe-init online -d /home/aframe.online/dev/online-tutorial
+(base) [aframe.online@aframe aframe]$ cd /home/aframe.online/dev/online-tutorial
+(base) [aframe.online@aframe online-tutorial]]$ ls
 config.yaml  crontab  prior.yaml  run.sh
 ```
 
@@ -89,7 +89,7 @@ The files containing the background distribution, foreground distribution, and r
 
 In addition to the model and data paths described above, there are a few more environment variables that must be specified in the `run.sh` file:
 
-- `BEARER_TOKEN_FILE`: Location of scitoken for authentication. This should be somewhere in `/local/aframe`; typically we use `/local/aframe/scitoken`
+- `BEARER_TOKEN_FILE`: Location of scitoken for authentication. This should be somewhere in `/local/aframe.online`; typically we use `/local/aframe.online/scitoken`
 - `SCITOKEN_FILE`: Must match `BEARER_TOKEN_FILE`
 - `AFRAME_ONLINE_OUTDIR`: Location of logs and events. This must be `<run_dir>/output`; e.g. `/home/aframe/dev/o4_llpic_playground/output`. In the future, this will be done automatically.
 - `AFRAME_CONTAINER_ROOT`: Path to directory with the container for the online search. Currently, the containers are stored in `/home/aframe/images/aframe`.
@@ -111,10 +111,10 @@ The `config.yaml` file contains the model configuration parameters for the onlin
 
 Summary pages for individual events and the search as a whole are created automatically during the run, and are written to the directory specified by the `MONITOR_OUTDIR` environment variable in the `run.sh` file, e.g.:
 ```
-export MONITOR_OUTDIR=/home/aframe/public_html/o4_llpic_playground/
+export MONITOR_OUTDIR=/home/aframe.online/public_html/o4_llpic_playground/
 ```
 
-Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe/](https://ldas-jobs.ligo.caltech.edu/~aframe/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode. Also note that the UTC time of the last update is listed at the top of the page. If the page hasn't been refreshed in a while, the status information may be out of date.
+Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe.online/](https://ldas-jobs.ligo.caltech.edu/~aframe.online/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode. Also note that the UTC time of the last update is listed at the top of the page. If the page hasn't been refreshed in a while, the status information may be out of date.
 
 <img width="651" alt="image" src="https://github.com/user-attachments/assets/d10a2083-f0d2-43f9-8908-b048b46aeae9" />
 
@@ -126,7 +126,7 @@ If the summary hasn't been updated, it could be that the search has crashed, but
 
 To view active tmux sessions:
 ```console
-(base) [aframe@aframe ~]$ tmux ls
+(base) [aframe.online@aframe ~]$ tmux ls
 llpic-test: 1 windows (created Tue Jul  8 07:49:32 2025) [272x86]
 ```
 
@@ -151,7 +151,7 @@ Once connected, it should be clear whether the process is running as output logs
 
 If there are no active `tmux` sessions, check whether there are the expected number of `online` processes
 ```console
-(base) [aframe@aframe ~]$ pgrep online | wc -l
+(base) [aframe.online@aframe ~]$ pgrep online | wc -l
 6
 ```
 
@@ -161,14 +161,14 @@ If the process count is 0, the search is not running, and again be restarted; se
 
 There are multiple log files that capture the output of different parts of the search. In the top level of the run directory, there are `monitoring.log` and `summary_pages.log` files. Additionally, in `outputs/logs`, there are directories that correspond to each instance of the search being started. These directories contain daily log files, with the active file always being `online.log`.
 ```console
-(base) [aframe@aframe logs]$ pwd
+(base) [aframe.online@aframe logs]$ pwd
 /home/aframe/dev/o4_llpic_playground/output/logs
-(base) [aframe@aframe logs]$ ls
+(base) [aframe.online@aframe logs]$ ls
 2025-07-08T15:03:21  2025-07-08T15:09:16  2025-07-08T21:08:18
-(base) [aframe@aframe logs]$ cd 2025-07-08T21:08:18
-(base) [aframe@aframe 2025-07-08T21:08:18]$ ls
+(base) [aframe.online@aframe logs]$ cd 2025-07-08T21:08:18
+(base) [aframe.online@aframe 2025-07-08T21:08:18]$ ls
 online.log  online.log.2025-07-08
-(base) [aframe@aframe 2025-07-08T21:08:18]$
+(base) [aframe.online@aframe 2025-07-08T21:08:18]$
 ```
 
 ### Log file descriptions
@@ -210,11 +210,11 @@ Inside the `events` directory is a directory for each detected event. Each event
 
 ## Re-examining events offline
 
-If Aframe is offline when an event occurs, or if there's a reason to re-analyze an event with a different configuration, `buoy` can be used to do so. In `/home/aframe/buoy` is a set of config files and models that match the current online run. To run `buoy` over a particular event, specify the event identifier (either the S-event, G-event, or GW-label) in the `events` parameter in the `buoy.yaml` file. Multiple events can be given as strings in a list.
+If Aframe is offline when an event occurs, or if there's a reason to re-analyze an event with a different configuration, `buoy` can be used to do so. In `/home/aframe.online/buoy` is a set of config files and models that match the current online run. To run `buoy` over a particular event, specify the event identifier (either the S-event, G-event, or GW-label) in the `events` parameter in the `buoy.yaml` file. Multiple events can be given as strings in a list.
 
-The default config has `to_html` set to `True` and the `outdir` located in the `/home/aframe/public_html/buoy_results` directory, so the summary page for an analyzed event can be found here: https://ldas-jobs.ligo.caltech.edu/~aframe/buoy_results/.
+The default config has `to_html` set to `True` and the `outdir` located in the `/home/aframe.online/public_html/buoy_results` directory, so the summary page for an analyzed event can be found here: https://ldas-jobs.ligo.caltech.edu/~aframe.online/buoy_results/.
 
 Once the config files are set up as desired, run the following:
 ```bash
-apptainer exec --nv /home/aframe/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
+apptainer exec --nv /home/aframe.online/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
 ```
