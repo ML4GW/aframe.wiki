@@ -27,19 +27,23 @@ Once logged in, you can `ls` to see the directory structure:
 (base) [aframe.online@aframe ~]$ pwd
 /home/aframe.online
 (base) [aframe.online@aframe ~]$ ls
-aframe  cilogon_cert  dev  images  miniconda3  production  public_html  robot  software
-(base) [aframe.online@aframe ~]$ 
+archive  dev  images  miniconda3  miniforge3  production  public_html  robot  runs  software
 ```
 
-Here's a highlevel summary of the directory contents:
+Here's a high-level summary of the directory contents:
 
-- `~/robot`: Aframes kerberos keytab is located for passwordless refreshing of scitokens 
-- `~/images`: Apptainer images for aframe and amplfi
-- `~/dev`: Development analyses (i.e. not being used to upload triggers to `gracedb.ligo.org`)
-- `~/production`: Production analyses 
-- `~/software`: Github repositories for aframe and amplfi 
+- `~/robot`: Aframe's kerberos keytab, used by the search to refresh its scitoken without a password
+- `~/images/aframe`: Apptainer images for the online search and the other Aframe projects
+- `~/dev`: Development analyses (i.e. not uploading triggers to `gracedb.ligo.org`)
+- `~/production`: Production analyses
+- `~/archive`: Finished runs; see [Archiving an Online Run](Archiving-an-Online-Run)
+- `~/software`: GitHub repositories for aframe and amplfi
+- `~/public_html`: Summary pages for each run, served at https://ldas-jobs.ligo.caltech.edu/~aframe.online/
 
-Additionally, the scitoken used for authentication during the search is stored at `/local/aframe/scitoken`. The scitoken is automatically refreshed by the online pipeline, but its current status can be examined with `httokendecode -H /local/aframe/scitoken`.
+The scitoken used for authentication during the search is stored at `$XDG_RUNTIME_DIR/bt_u$(id -u)` (currently `/run/user/100114/bt_u100114`). The search refreshes it automatically, but its current status can be examined with:
+```console
+httokendecode -H $XDG_RUNTIME_DIR/bt_u$(id -u)
+```
 
 ## Initializing an Online Run
 The easiest way to initialize a new online run is with the `aframe-init` command line tool 
@@ -71,7 +75,7 @@ You should notice 4 files in the directory:
 - `config.yaml`: Main configuration file for the run 
 - `prior.yaml`: Prior for filtering parameters produced by AMPLFI (this is referenced within `config.yaml`)
 - `run.sh`: Bash script for launching the run 
-- `crontab`: Cron file for automatically refreshing credentials, and relaunching pipeline when system reboots
+- `crontab`: Template cron file. The line that matters is the `@reboot` line, which relaunches the search when the node reboots; see [Starting, stopping and restarting the search](#starting-stopping-and-restarting-the-search)
 
 ## Setting Up the Run Directory
 
@@ -87,31 +91,33 @@ The files containing the background distribution, foreground distribution, and r
 
 ### Completing the `run.sh` file
 
-In addition to the model and data paths described above, there are a few more environment variables that must be specified in the `run.sh` file:
+`aframe-init` fills in most of `run.sh`: the scitoken location, the model and data paths above, and `AFRAME_ONLINE_OUTDIR`, which is always `<run_dir>/output`. The following still need checking or filling in:
 
-- `BEARER_TOKEN_FILE`: Location of scitoken for authentication. This should be somewhere in `/local/aframe.online`; typically we use `/local/aframe.online/scitoken`
-- `SCITOKEN_FILE`: Must match `BEARER_TOKEN_FILE`
-- `AFRAME_ONLINE_OUTDIR`: Location of logs and events. This must be `<run_dir>/output`; e.g. `/home/aframe/dev/o4_llpic_playground/output`. In the future, this will be done automatically.
-- `AFRAME_CONTAINER_ROOT`: Path to directory with the container for the online search. Currently, the containers are stored in `/home/aframe/images/aframe`.
-- `CUDA_VISIBLE_DEVICES`: There are two GPUs available on the `aframe` node. GPU 0 is reserved for Aframe, but GPU 1 is part of the condor pool and may be used by other jobs. Any LLPIC runs (and in the future, production runs) should have this variable set to `0`. Other search instances should set this to `1`
+- `AFRAME_CONTAINER`: The online search container. Defaults to `$HOME/images/aframe/online.sif`; point it at a specific version, e.g. `$HOME/images/aframe/online:v1.3.2.sif`, so that the version a run used is recorded.
+- `ARRAKIS_SERVER`: Arrakis server to stream data from. Defaults to `grpc://arrakis:31206`, which should not normally need changing.
+- `CUDA_VISIBLE_DEVICES`: Left empty by `aframe-init` and must be set. There are two GPUs available on the `aframe` node. GPU 1 is reserved for Aframe, but GPU 0 is part of the condor pool and may be used by other jobs. Any LLPIC runs and productions should have this variable set to `1`. Other search instances should set this to `0`.
+- `MONITOR_OUTDIR`: See [Viewing the run summary page](#a-viewing-the-run-summary-page). The monitoring block is commented out by default.
+
+`ONLINE_DATADIR` is only used when reading from frame files, which is deprecated (see below), and can be left as it is.
 
 ### Updating the `config.yaml` file
 
 The `config.yaml` file contains the model configuration parameters for the online search and should be updated to reflect how the models were trained/tested. In particular, loading the AMPLFI models requires specifying the exact architecture, and this may change from model to model. Most other parameters can remain unchanged, but here are some important ones to verify before running:
 
-- `channels`: The Hanford, Livingston, and Virgo data channel to read from each frame file. This will change depending on whether we're analyzing MDC, LLPIC, or live data.
-- `ifo_suffix`: This value controls which data directory within `/dev/shm/kakfa` to read from, and changes depending on whether we're analyzing MDC, LLPIC, or live data.
+- `data_source`: Where the strain data is read from. This should be `"arrakis"`. The `"frames"` option still exists in the code, but frame files are no longer delivered to the cluster, so it no longer works here.
+- `replay_id`: The Arrakis replay to stream from, e.g. `"O4LLPIC"` for the LLPIC replay. Some channels are only available within a replay. Set to `null` for live data.
+- `channels`: The Hanford, Livingston, and Virgo strain channels to analyze. These change depending on whether we're analyzing an MDC, LLPIC, or live data; e.g. the LLPIC replay uses `H1:GDS-CALIB_STRAIN_CLEAN_INJ1_O4Replay` and its L1 and V1 equivalents.
 - `far_threshold`: The false alarm rate, in units of inverse days, below which we'll upload an event. This controls how frequently we upload events to GraceDB on average, and should typically be set to 12, but for testing purposes it can be useful to set a higher rate.
 - `emails`: A list of emails to send notifications to. Recipients will be alerted when the process starts, when an event is detected below `email_far_threshold`, and when an error occurs and the pipeline crashes.
-- `server`: The GraceDB server to which to upload events. Currently, this should be either `playground`, `test`, `test01`, or `local`, with `playground` being reserved for LLPIC uploads. Setting to `local` will just write out data products locally and is useful for testing.
+- `server`: The GraceDB server to which to upload events: `local`, `playground`, `test`, or `production`, with `playground` being reserved for LLPIC uploads. Events are submitted through the Kafka broker that goes with the chosen server. Setting to `local` will just write out data products locally and is useful for testing.
 
 ## Verifying Pipeline Activity
 
 ### a. Viewing the run summary page
 
-Summary pages for individual events and the search as a whole are created automatically during the run, and are written to the directory specified by the `MONITOR_OUTDIR` environment variable in the `run.sh` file, e.g.:
+Summary pages for individual events and the search as a whole are created automatically during the run by a monitoring process, which writes them to the directory given by `MONITOR_OUTDIR` in `run.sh`. The monitoring block in `run.sh` is commented out by default. Set `MONITOR_OUTDIR` and uncomment both lines, e.g.:
 ```
-export MONITOR_OUTDIR=/home/aframe.online/public_html/o4_llpic_playground/
+export MONITOR_OUTDIR=$HOME/public_html/o4_llpic_playground
 ```
 
 Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe.online/](https://ldas-jobs.ligo.caltech.edu/~aframe.online/) and navigating to the directory given by `MONITOR_OUTDIR` allows for viewing these pages in a browser. At the top level of this directory is a `summary.html` page that indicates whether the search is active and whether the data is in analysis-ready mode. Also note that the UTC time of the last update is listed at the top of the page. If the page hasn't been refreshed in a while, the status information may be out of date.
@@ -120,23 +126,21 @@ Visiting [https://ldas-jobs.ligo.caltech.edu/~aframe.online/](https://ldas-jobs.
 
 Summary pages for individual events can be found in the `events` directory and will be discussed below.
 
-### b. Check for Active `tmux` Session
+### b. Check that the search is running
 
-If the summary hasn't been updated, it could be that the search has crashed, but it's possible that only the monitoring process failed. You can connect to the `aframe` and look to see whether the search is still running in the `tmux` session in which it was started. 
-
-To view active tmux sessions:
+If the summary page hasn't been updated, the search may have crashed, but it's possible that only the monitoring process failed. Check for the search's processes:
 ```console
-(base) [aframe.online@aframe ~]$ tmux ls
-llpic-test: 1 windows (created Tue Jul  8 07:49:32 2025) [272x86]
+(base) [aframe.online@aframe ~]$ pgrep -af bin/online | head -n3
+12434 /opt/env/bin/python /opt/env/bin/online --config /home/aframe.online/dev/ir1_llpic_playground/config.yaml
+12769 /opt/env/bin/python /opt/env/bin/online --config /home/aframe.online/dev/ir1_llpic_playground/config.yaml
+12775 /opt/env/bin/python /opt/env/bin/online --config /home/aframe.online/dev/ir1_llpic_playground/config.yaml
 ```
 
-To attach to a session:
-```console
-tmux attach -t llpic-test
-```
+The `--config` path shows which run each process belongs to. The search starts many worker processes, so the count isn't a useful check on its own. If there are none for your run, the search isn't running; see the section below on restarting it.
 
-Once connected, it should be clear whether the process is running as output logs are continuously being written to STDOUT:
+To see whether the search is still processing data, look at the end of its current log file (see [Log Files](#log-files)), which should be updated every second:
 ```console
+(base) [aframe.online@aframe ~]$ tail -f <run_dir>/output/logs/<latest>/online.log
 2025-07-09 17:57:07,221 (17:57:07,221) - root - DEBUG - Read successful
 2025-07-09 17:57:07,227 (17:57:07,228) - root - DEBUG - Updating input buffer
 2025-07-09 17:57:07,228 (17:57:07,228) - root - DEBUG - Updating snapshotter
@@ -144,32 +148,61 @@ Once connected, it should be clear whether the process is running as output logs
 2025-07-09 17:57:07,230 (17:57:07,230) - root - DEBUG - Performing inference
 2025-07-09 17:57:07,234 (17:57:07,234) - root - DEBUG - Updating output buffer
 2025-07-09 17:57:07,310 (17:57:07,310) - root - DEBUG - Searching for event...
-2025-07-09 17:57:07,310 (17:57:07,311) - root - DEBUG - Reading frames from timestamp 1436119045
 ```
 
-### c. Check Running Processes
+## Starting and stopping the search
 
-If there are no active `tmux` sessions, check whether there are the expected number of `online` processes
+### Starting
+
+Start the search from the run directory, inside a `tmux` session so that it keeps running after you log out:
 ```console
-(base) [aframe.online@aframe ~]$ pgrep online | wc -l
-6
+(base) [aframe.online@aframe ~]$ tmux new -s <run_name>
+(base) [aframe.online@aframe ~]$ cd <run_dir>
+(base) [aframe.online@aframe <run_name>]$ ./run.sh
 ```
+Detach with `Ctrl-b d`, and reattach later with `tmux attach -t <run_name>`. `run.sh` restarts the search automatically whenever it crashes, and writes each crash to `monitoring.log`.
 
-If the process count is 0, the search is not running, and again be restarted; see the section below on how to do so. If the process count is more than 0 but less than 6, it likely means that something is going wrong and the processes should be killed and the pipeline restarted.
+Only ever run one search per run directory.
+
+### Relaunching after a reboot
+
+So that the search restarts after the node reboots, add an `@reboot` line for the run to the account's crontab with `crontab -e`:
+```
+@reboot sleep 120 && cd /home/aframe.online/dev/<run_name> && /bin/bash run.sh
+```
+The `sleep 120` gives the node time to finish starting up before the search launches.
+
+A search relaunched this way isn't in a `tmux` session.
+
+### Stopping
+
+If the search is running in `tmux`, attach to the session and press `Ctrl-c`. `run.sh` then stops both the search and the monitoring process.
+
+If it isn't in `tmux` (e.g. it was relaunched after a reboot), find the process group of its `run.sh` and stop the whole group:
+```console
+(base) [aframe.online@aframe ~]$ ps -o pid,pgid,args -u aframe.online | grep run.sh
+   6382    6382 /bin/bash run.sh
+  12245    6382 /bin/bash run.sh
+(base) [aframe.online@aframe ~]$ kill -- -6382
+```
+The `-` in front of the group ID sends the signal to every process in the group. If more than one run is active, check which group is which with `pgrep -af bin/online` and `ps -o pid,pgid,args`.
+
+If the search shouldn't come back after the next reboot, also remove or comment out its `@reboot` line with `crontab -e`.
+
 
 ## Log Files
 
-There are multiple log files that capture the output of different parts of the search. In the top level of the run directory, there are `monitoring.log` and `summary_pages.log` files. Additionally, in `outputs/logs`, there are directories that correspond to each instance of the search being started. These directories contain daily log files, with the active file always being `online.log`.
+There are multiple log files that capture the output of different parts of the search. In the top level of the run directory, there are `monitoring.log` and `summary_pages.log` files. Additionally, in `output/logs`, there are directories that correspond to each instance of the search being started. These directories contain daily log files, with the active file always being `online.log`.
 ```console
 (base) [aframe.online@aframe logs]$ pwd
-/home/aframe/dev/o4_llpic_playground/output/logs
+/home/aframe.online/dev/ir1_llpic_playground/output/logs
 (base) [aframe.online@aframe logs]$ ls
-2025-07-08T15:03:21  2025-07-08T15:09:16  2025-07-08T21:08:18
-(base) [aframe.online@aframe logs]$ cd 2025-07-08T21:08:18
-(base) [aframe.online@aframe 2025-07-08T21:08:18]$ ls
-online.log  online.log.2025-07-08
-(base) [aframe.online@aframe 2025-07-08T21:08:18]$
+2026-10-07T14:21:13  2026-10-07T21:14:04  2026-10-13T15:43:25
+(base) [aframe.online@aframe logs]$ cd 2026-10-13T15:43:25
+(base) [aframe.online@aframe 2026-10-13T15:43:25]$ ls
+online.log  online.log.2026-10-13  online.log.2026-10-14  online.log.2026-10-15
 ```
+Each directory is named for the time (UTC) the search started.
 
 ### Log file descriptions
 
@@ -204,6 +237,18 @@ outdir/
 
 At the top level, there is a `summary.html` page that contains information about the status of the run, as discussed above. Additionally, there is a histogram of event reporting latency. Typical latencies for MDCs should be less than 5 seconds, and less than 15 seconds for production runs. Events with latencies greater than this are worth investigating. The `event_data.hdf5` file information on a per-event basis and can be a good place to look to get started. Also on the summary page are event rate plots. When running on non-injected data streams, we want to see that the event rate roughly stays at the expected level of 1 per 2 hours. All of the individual plots can be found in the `plots` directory at this level.
 
+The summary page also tracks the search's duty cycle from the record of segments the search writes to `<run_dir>/output/segments`. The duty cycle is the time Aframe analyzed divided by the time it could have analyzed. Time when the detectors weren't analysis ready (`Detectors not ready`) or when no data arrived from Arrakis (`Missing data`) is left out. Uptime is the fraction of time the search was running at all.
+
+A "Where the search lost time" table breaks down the time that counts against us:
+
+| Cause            | Meaning |
+|------------------|---------|
+| `Starting up`    | Loading models and filling buffers after the search starts |
+| `Filter warm-up` | Data was available, but the whitening filter didn't yet have enough data to be ready |
+| `Search down`    | Time with no record from the search at all, i.e. it wasn't running. |
+
+Short `Search down` entries of about a second after a `Missing data` gap are expected, as the search needs about a second of fresh data before it can analyze again. Longer ones mean the search crashed or was stopped. If the segment record ever overlaps itself, a red warning appears above the duty cycle table.
+
 Inside the `events` directory is a directory for each detected event. Each event has an `event.html` page which shows Q-plots for each active detector, Aframe's detection statistic timeseries, AMPLFI's skymaps and corner plot, and the ASD from each active detector. At the top of each event page is a link to the event in GraceDB. All of the individual plots are again located in the `plots` directory for the event, and these can be a good place to start to get an overview of how the algorithms performed.
 
 <img width="662" height="321" alt="image" src="https://github.com/user-attachments/assets/9422c10e-a6ee-4fb9-b11e-15609ff529fb" />
@@ -218,3 +263,7 @@ Once the config files are set up as desired, run the following:
 ```bash
 apptainer exec --nv /home/aframe.online/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
 ```
+
+## Archiving a finished run
+
+When a run is finished, move it to `~/archive` following [Archiving an Online Run](Archiving-an-Online-Run).
