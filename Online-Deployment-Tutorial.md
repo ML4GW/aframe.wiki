@@ -255,14 +255,28 @@ Inside the `events` directory is a directory for each detected event. Each event
 
 ## Re-examining events offline
 
-If Aframe is offline when an event occurs, or if there's a reason to re-analyze an event with a different configuration, `buoy` can be used to do so. In `/home/aframe.online/buoy` is a set of config files and models that match the current online run. To run `buoy` over a particular event, specify the event identifier (either the S-event, G-event, or GW-label) in the `events` parameter in the `buoy.yaml` file. Multiple events can be given as strings in a list.
+If Aframe is offline when an event occurs, or if there's a reason to re-analyze an event, [buoy](https://github.com/ML4GW/buoy) can run the online models over it. `~/buoy` holds a set of config files that match the models of the current online run:
 
-The default config has `to_html` set to `True` and the `outdir` located in the `/home/aframe.online/public_html/buoy_results` directory, so the summary page for an analyzed event can be found here: https://ldas-jobs.ligo.caltech.edu/~aframe.online/buoy_results/.
+- `buoy.yaml`: the events to analyze, the output directory, and the paths to the model weights and the configs below
+- `aframe_config.yaml`, `amplfi-hl-config.yaml`, `amplfi-hlv-config.yaml`: the models' preprocessing and AMPLFI architectures
+- `prior.yaml`: the online run's `prior.yaml`, with `luminosity_distance` renamed to `distance`, the name buoy expects
 
-Once the config files are set up as desired, run the following:
-```bash
-apptainer exec --nv /home/aframe.online/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
+To analyze an event, list it in `events` in `buoy.yaml`, as an S-event, G-event or GPS time; multiple events can be given as strings in a list. Then run:
+```console
+(base) [aframe.online@aframe ~]$ cd ~/buoy
+(base) [aframe.online@aframe buoy]$ export TOKEN=$XDG_RUNTIME_DIR/bt_u$(id -u)
+(base) [aframe.online@aframe buoy]$ apptainer exec --nv --bind /ceph,$XDG_RUNTIME_DIR \
+    --env CUDA_VISIBLE_DEVICES=0,GWDATAFIND_SERVER=datafind.ldas.cit:80,BEARER_TOKEN_FILE=$TOKEN,SCITOKEN_FILE=$TOKEN \
+    ~/images/buoy/buoy.sif /opt/env/bin/buoy --config buoy.yaml
 ```
+
+- `--bind /ceph` and `GWDATAFIND_SERVER` let buoy find and read the archived strain data. Without them it falls back to NDS, which fails.
+- The token lets buoy look up S-events and G-events in GraceDB.
+- Set `CUDA_VISIBLE_DEVICES` to a GPU the live search isn't using (check with `nvidia-smi`). An event takes about a minute.
+
+Results are written to `~/public_html/buoy_results/<event>`, and the summary page for an event is at https://ldas-jobs.ligo.caltech.edu/~aframe.online/buoy_results/<event>/summary.html. buoy skips events it has already analyzed; add `--force true` to analyze them again.
+
+When the online models change, update the weight paths in `buoy.yaml` and copy the new architectures, preprocessing and prior into the other configs.
 
 ## Archiving a finished run
 
