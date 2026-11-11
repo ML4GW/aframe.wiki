@@ -168,7 +168,7 @@ Only ever run one search per run directory.
 
 So that the search restarts after the node reboots, add an `@reboot` line for the run to the account's crontab with `crontab -e`:
 ```
-@reboot sleep 120 && cd /home/aframe.online/dev/<run_name> && /bin/bash run.sh
+@reboot sleep 120 && cd /home/aframe.online/dev/<run_name> && /bin/bash run.sh > /dev/null 2>&1
 ```
 The `sleep 120` gives the node time to finish starting up before the search launches.
 
